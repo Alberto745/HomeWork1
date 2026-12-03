@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Response
+from fastapi import FastAPI, HTTPException, Response
 from pydantic import BaseModel
 from sqlalchemy import text
 
@@ -42,3 +42,25 @@ def register(user: NewUser, response: Response):
     else:
         response.status_code = 200
     return dict(row)
+
+
+@app.get("/users/{email}")
+def get_user(email: str):
+    with engine.begin() as conn:
+        row = conn.execute(
+            text("SELECT email, name, created_at FROM users WHERE email = :email"),
+            {"email": email},
+        ).mappings().first()
+
+    if row is None:
+        raise HTTPException(status_code=404, detail="utente non trovato")
+    return dict(row)
+
+
+@app.delete("/users/{email}", status_code=204)
+def delete_user(email: str):
+    with engine.begin() as conn:
+        conn.execute(
+            text("DELETE FROM users WHERE email = :email"),
+            {"email": email},
+        )
