@@ -1,39 +1,26 @@
 import yfinance as yf
-from sqlalchemy import text
+from sqlalchemy.orm import Session
 
-from app.db import engine
+from app.models import Price
 
 
-def download_prices(symbol, period):
-    data = yf.Ticker(symbol).history(period=period)
+def download_prices(symbol: str, period: str) -> list[dict]:
+    history = yf.Ticker(symbol).history(period=period)
     rows = []
-    for day, r in data.iterrows():
+    for day, values in history.iterrows():
         rows.append({
             "symbol": symbol,
             "day": day.date(),
-            "open": float(r["Open"]),
-            "high": float(r["High"]),
-            "low": float(r["Low"]),
-            "close": float(r["Close"]),
-            "volume": int(r["Volume"]),
+            "open": float(values["Open"]),
+            "high": float(values["High"]),
+            "low": float(values["Low"]),
+            "close": float(values["Close"]),
+            "volume": int(values["Volume"]),
         })
     return rows
 
 
-def save_prices(rows):
-    if not rows:
-        return
-    with engine.begin() as conn:
-        conn.execute(
-            text("""
-                INSERT INTO prices (symbol, day, open, high, low, close, volume)
-                VALUES (:symbol, :day, :open, :high, :low, :close, :volume)
-                ON CONFLICT (symbol, day) DO UPDATE SET
-                    open = EXCLUDED.open,
-                    high = EXCLUDED.high,
-                    low = EXCLUDED.low,
-                    close = EXCLUDED.close,
-                    volume = EXCLUDED.volume
-            """),
-            rows,
-        )
+def save_prices(session: Session, rows: list[dict]) -> None:
+    for row in rows:
+        session.merge(Price(**row))
+    session.commit()
