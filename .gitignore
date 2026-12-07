@@ -2,3 +2,4 @@
 .venv
 /Portfolio/Todo.txt
 /Orders/Todo.txt
+__pycache__/
