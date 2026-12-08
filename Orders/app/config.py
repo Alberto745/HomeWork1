@@ -2,9 +2,9 @@ import os
 '''URLS'''
 ORDERS_DATABASE_URL = os.environ.get("ORDERS_DATABASE_URL", "sqlite:///./orders.db")
 MARKET_DATA_PORT = os.environ.get("MARKET_DATA_PORT", "8003")
-PORTFOLIO_PORT = os.environ.get("PORTFOLIO_PORT", "8002")
+PORTFOLIO_GRPC_PORT = os.environ.get("PORTFOLIO_PORT", "8002")
 MARKET_DATA_URL = os.environ.get("MARKET-DATA_URL", f"http://127.0.0.1:{MARKET_DATA_PORT}")
-PORTFOLIO_URL = os.environ.get("PORTFOLIO_URL", f"http://127.0.0.1:{PORTFOLIO_PORT}")
+PORTFOLIO_GRPC_URL = os.environ.get("PORTFOLIO_GRPC_URL", f"http://127.0.0.1:{PORTFOLIO_GRPC_PORT}")
 
 '''RETRIES VALUES'''
 #Approssimativi, da calcolare meglio.

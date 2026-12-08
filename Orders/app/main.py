@@ -1,9 +1,11 @@
 from fastapi import FastAPI, Depends, Header
 from sqlalchemy.orm import Session
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from db import Base, engine, get_session
 from schemas import OrderOut, OrderIn
 from models import Order
+from portfolio import Make_order
 #from market_data import retrieve_title_data commentata poiché inutilizzabile senza una route corretta per gli ordini di market-data
 
 app = FastAPI(title="orders")
@@ -27,6 +29,7 @@ def make_order(data: OrderIn, session: Session = Depends(get_session()), idempot
     #if response is None:
         #raise HTTPExeption(status_code=404, detail = "Price not found")
     #estrarre dalla response prezzo e data di registrazione del prezzo
+    price = 0 #Temporary
 
     #Prima di contattare il portfolio verifico che non sia già stato effettuato lo stesso ordine (at most once)
     #verificare l'utilità del controllo dopo aver implementato il gRPC
@@ -35,8 +38,12 @@ def make_order(data: OrderIn, session: Session = Depends(get_session()), idempot
         return already_executed
     session.close() #resetta la sessione per i successivi utilizzi puliti
     #Contact portfolio
+    response = Make_order(data, price)
     #Add to own database
-    #return to client
+    if response is not None:
+        session.add(Order(**data.model_dump(), request_key=idempotency_key))
+        session.commit()
+    #return to client, get parameters from the response
     pass
 
 @app.get("/orders", response_model=list[OrderOut])
