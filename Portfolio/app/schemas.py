@@ -1,8 +1,8 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 
 class PortfolioIn(BaseModel):
-    #Useful only in the registration fase
+    #Useful only in the registration phase
     user: str
     cash: float
 
