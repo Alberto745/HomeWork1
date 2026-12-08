@@ -9,6 +9,6 @@ from config import PORTFOLIO_GRPC_URL
 channel = grpc.insecure_channel(PORTFOLIO_GRPC_URL)
 stub = Make_orderStub(channel)
 
-def make_order(data:OrderIn, price:float):
-    response = stub.SendOrder(Order(data.user, data.symbol, data.quantity, data.operation,price))
+def Make_order(data:OrderIn, price:float):
+    response = stub.SendOrder(Order(data.user, data.symbol, data.quantity, data.operation, price))
     return response
