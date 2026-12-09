@@ -1,0 +1,6 @@
+fastapi==0.165.2
+uvicorn==0.55.0
+sqlalchemy==2.1.10
+psycopg[binary]==3.3.9
+yfinance==1.8.0
+tzdata==2026.6
