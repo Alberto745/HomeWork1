@@ -1,14 +1,15 @@
 from gRPC import grpc_order_service_pb2, grpc_order_service_pb2_grpc
 
 
-def make_order():
+def make_order(order:grpc_order_service_pb2.Order)-> grpc_order_service_pb2.OrderConfirmation:
+    #Non posso accedere direttamente al database, il server gRPC deve girare su un container proprio.
     pass
 
 class OrderServicer(grpc_order_service_pb2_grpc.Make_orderServicer):
     ''' Provides methods that implement functionality of the Order Service'''
     def SendOrder(self, request, context):
-        order= make_order()
-        if order is not None:
-            return order
+        response = make_order(request)
+        if response is not None:
+            return response
         return None
 
