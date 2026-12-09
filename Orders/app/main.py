@@ -24,6 +24,13 @@ def make_order(data: OrderIn, session: Session = Depends(get_session()), idempot
     :param session: sessione per l'interazione con il database degli ordini
     :return: il risultato dell'operazione in termini di eccezioni o response
     '''
+
+    #Prima di contattare il portfolio verifico che non sia già stato effettuato lo stesso ordine (at most once)
+    already_executed = find_by_idempotency_key(idempotency_key, session)
+    if already_executed is not None:
+        return already_executed
+    session.close() #resetta la sessione per i successivi utilizzi puliti
+
     #Contact market-data
     price, old = retrieve_title_price(data.symbol)
     if price is None:
@@ -31,22 +38,22 @@ def make_order(data: OrderIn, session: Session = Depends(get_session()), idempot
     if old:
         raise HTTPException(status_code=422, detail = "Price for this symbol is invalid")
 
-    #Prima di contattare il portfolio verifico che non sia già stato effettuato lo stesso ordine (at most once)
-    #verificare l'utilità del controllo dopo aver implementato il gRPC
-    already_executed = find_by_idempotency_key(idempotency_key, session)
-    if already_executed is not None:
-        return already_executed
-    session.close() #resetta la sessione per i successivi utilizzi puliti
+
     #Contact portfolio
     response = Make_order(data, price)
+
     #Add to own database
+
+    #Should change Response in .proto file in order to make it easy to understand if it was executed or not
+    #the check on "response is not None" is temporary, we have to change the Confirmation fro gRPC
     if response is not None:
         session.add(Order(**data.model_dump(), request_key=idempotency_key))
         session.commit()
-    #return to client, get parameters from the response
+        return response
+
 
 @app.get("/orders", response_model=list[OrderOut])
-def list_orders(data:str | None, session : Session = Depends(get_session())):
+def list_orders(data: str | None, session: Session = Depends(get_session())):
     '''
 
     :param data: Un utente di cui si vuole recuperare tutti gli ordini (facoltativo, se non inserito nel body recupera tutti gli ordini)
