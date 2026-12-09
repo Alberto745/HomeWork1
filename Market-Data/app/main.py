@@ -1,4 +1,6 @@
-from datetime import date
+from contextlib import asynccontextmanager
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Response
 from pydantic import BaseModel
@@ -6,13 +8,22 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.config import COLLECTION_TIMEZONE, STALE_DAYS
 from app.db import Base, engine, get_session
 from app.fonte import download_prices, save_prices
-from app.models import Price, Watchlist
+from app.models import CollectionRun, Price, Watchlist
+from app.raccolta import collect_all, start_collector
 
 Base.metadata.create_all(engine)
 
-app = FastAPI(title="market-data")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    start_collector()
+    yield
+
+
+app = FastAPI(title="market-data", lifespan=lifespan)
 
 
 class FollowOut(BaseModel):
@@ -30,6 +41,14 @@ class LastPriceOut(BaseModel):
     symbol: str
     day: date
     close: float
+    stale: bool
+
+
+class CollectionOut(BaseModel):
+    started_at: datetime
+    finished_at: datetime
+    symbols_ok: int
+    symbols_failed: int
 
 
 class AverageOut(BaseModel):
@@ -99,7 +118,9 @@ def last_price(symbol: str, session: Session = Depends(get_session)):
     ).first()
     if price is None:
         raise HTTPException(status_code=404, detail="nessun prezzo per questo simbolo")
-    return price
+    today = datetime.now(ZoneInfo(COLLECTION_TIMEZONE)).date()
+    stale = (today - price.day).days > STALE_DAYS
+    return LastPriceOut(symbol=price.symbol, day=price.day, close=price.close, stale=stale)
 
 
 @app.get("/prices/{symbol}/average", response_model=AverageOut)
@@ -119,3 +140,18 @@ def average_price(symbol: str, days: int = Query(default=5, ge=1), session: Sess
         days_used=len(closes),
         average=round(sum(closes) / len(closes), 2),
     )
+
+
+@app.post("/collections", response_model=CollectionOut, status_code=201)
+def run_collection():
+    return collect_all()
+
+
+@app.get("/collections/last", response_model=CollectionOut)
+def last_collection(session: Session = Depends(get_session)):
+    run = session.scalars(
+        select(CollectionRun).order_by(CollectionRun.id.desc()).limit(1)
+    ).first()
+    if run is None:
+        raise HTTPException(status_code=404, detail="nessuna raccolta ancora eseguita")
+    return run
