@@ -2,7 +2,9 @@ from config import MARKET_DATA_PAUSE, MARKET_DATA_URL, MARKET_DATA_ATTEMPTS, MAR
 import httpx
 from fastapi import HTTPException
 from time import sleep
-def retrieve_title_data(title:str) -> dict | None:
+from schemas import LastPriceOut
+
+def retrieve_title_price(title:str) -> (float, bool) | None:
     '''
 
     :param title: Title identifier (example. APL for APPLE)
@@ -10,9 +12,7 @@ def retrieve_title_data(title:str) -> dict | None:
     '''
     for attempt in range(1, MARKET_DATA_ATTEMPTS + 1):
         try:
-            #Serve la route di Market-Data affinché funzioni
-            response = httpx.get(f"{MARKET_DATA_URL}/title/values",timeout=MARKET_DATA_TIMEOUT)
-            pass
+            response: LastPriceOut = LastPriceOut(**httpx.get(f"{MARKET_DATA_URL}/prices/{title}/last",timeout=MARKET_DATA_TIMEOUT).json())
         except httpx.TransportError:
             if attempt == MARKET_DATA_ATTEMPTS:
                 raise HTTPException(status_code=503, detail= "Market-Data service not available")
@@ -21,4 +21,4 @@ def retrieve_title_data(title:str) -> dict | None:
         if response.status_code == 404:
             return None
         response.raise_for_status()
-        return response.json()
+        return response.close, response.stale

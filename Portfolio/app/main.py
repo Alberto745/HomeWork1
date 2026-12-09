@@ -7,7 +7,6 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 
-
 app = FastAPI("portfolio")
 Base.metadata.create_all(engine)
 

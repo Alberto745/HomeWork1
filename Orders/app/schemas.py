@@ -1,4 +1,5 @@
 from pydantic import BaseModel, Field
+from datetime import date
 
 '''
 Schemas per le API dell'applicazione
@@ -12,4 +13,9 @@ class OrderIn(BaseModel):
 
 class OrderOut(OrderIn):
     id:int
-    pass
+
+class LastPriceOut(BaseModel):
+    symbol: str
+    day: date
+    close: float
+    stale: bool
