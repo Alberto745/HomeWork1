@@ -17,7 +17,7 @@ def find_by_idempotency_key(idempotency_key:str | None, session: Session):
     return session.scalars(select(Order).where(Order.request_key == idempotency_key)).first()
 
 @app.post("/orders", response_model= OrderOut, status_code=201)
-def make_order(data: OrderIn, session: Session = Depends(get_session()), idempotency_key: str |None = Header(default=None)):
+def make_order(data: OrderIn, session: Session = Depends(get_session), idempotency_key: str |None = Header(default=None)):
     '''
 
     :param data: L'ordine da eseguire passato come body della request
@@ -54,7 +54,7 @@ def make_order(data: OrderIn, session: Session = Depends(get_session()), idempot
 
 
 @app.get("/orders", response_model=list[OrderOut])
-def list_orders(data: str | None, session: Session = Depends(get_session())):
+def list_orders(data: str | None, session: Session = Depends(get_session)):
     '''
 
     :param data: Un utente di cui si vuole recuperare tutti gli ordini (facoltativo, se non inserito nel body recupera tutti gli ordini)
