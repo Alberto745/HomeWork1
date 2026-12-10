@@ -4,7 +4,7 @@ from fastapi import HTTPException
 from time import sleep
 from schemas import LastPriceOut
 
-def retrieve_title_price(title:str) -> (float, bool) | None:
+def retrieve_title_price(title:str) -> LastPriceOut| None:
     '''
 
     :param title: Title identifier (example. APL for APPLE)
@@ -12,7 +12,7 @@ def retrieve_title_price(title:str) -> (float, bool) | None:
     '''
     for attempt in range(1, MARKET_DATA_ATTEMPTS + 1):
         try:
-            response: LastPriceOut = LastPriceOut(**httpx.get(f"{MARKET_DATA_URL}/prices/{title}/last",timeout=MARKET_DATA_TIMEOUT).json())
+            response= httpx.get(f"{MARKET_DATA_URL}/prices/{title}/last",timeout=MARKET_DATA_TIMEOUT).json()
         except httpx.TransportError:
             if attempt == MARKET_DATA_ATTEMPTS:
                 raise HTTPException(status_code=503, detail= "Market-Data service not available")
@@ -21,4 +21,5 @@ def retrieve_title_price(title:str) -> (float, bool) | None:
         if response.status_code == 404:
             return None
         response.raise_for_status()
-        return response.close, response.stale
+        data = LastPriceOut(**response.json())
+        return data

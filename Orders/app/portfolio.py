@@ -10,20 +10,20 @@ from config import PORTFOLIO_GRPC_URL
 #Configured to be at most once
 service_config = """{
         "methodConfig": [{
-            "name": [{"service": "SendOrder"}],
+            "name": [{"service": "Make_order", "method": "SendOrder"}],
             "timeout": "5s"
         }]
     }"""
 
 options= [('grpc.service_config', service_config)]
-channel = grpc.insecure_channel(PORTFOLIO_GRPC_URL, options=options)
 
 def Make_order(data:OrderIn, price:float, idempotency_key:str|None):
-    try:
-        stub = Make_orderStub(channel)
-        response = stub.SendOrder(Order(user=data.user, symbol=data.symbol, quantity=data.quantity, operation=data.operation, price=price, idempotency_key=idempotency_key))
-    except grpc.RpcError:
+    with grpc.insecure_channel(PORTFOLIO_GRPC_URL, options=options) as channel:
+        try:
+            stub = Make_orderStub(channel)
+            response = stub.SendOrder(Order(user=data.user, symbol=data.symbol, quantity=data.quantity, operation=data.operation, price=price, idempotency_key=idempotency_key))
+        except grpc.RpcError:
+            channel.close()
+            return None #Da cambiare il valore di ritorno del gRPC, la conferma deve dire se è andato tutto ok
         channel.close()
-        return None #Da cambiare il valore di ritorno del gRPC, la conferma deve dire se è andato tutto ok
-    channel.close()
-    return response
+        return response
