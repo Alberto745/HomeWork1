@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x18grpc_order_service.proto\"Y\n\x05Order\x12\x0c\n\x04user\x18\x01 \x01(\t\x12\x0e\n\x06symbol\x18\x02 \x01(\t\x12\x10\n\x08quantity\x18\x03 \x01(\x05\x12\x11\n\toperation\x18\x04 \x01(\t\x12\r\n\x05price\x18\x05 \x01(\x02\"V\n\x11OrderConfirmation\x12\x0c\n\x04user\x18\x01 \x01(\t\x12\x0e\n\x06symbol\x18\x02 \x01(\t\x12\x10\n\x08quantity\x18\x03 \x01(\x05\x12\x11\n\toperation\x18\x04 \x01(\t27\n\nMake_order\x12)\n\tSendOrder\x12\x06.Order\x1a\x12.OrderConfirmation\"\x00')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x18grpc_order_service.proto\"r\n\x05Order\x12\x0c\n\x04user\x18\x01 \x01(\t\x12\x0e\n\x06symbol\x18\x02 \x01(\t\x12\x10\n\x08quantity\x18\x03 \x01(\x05\x12\x11\n\toperation\x18\x04 \x01(\t\x12\r\n\x05price\x18\x05 \x01(\x02\x12\x17\n\x0fidempotency_key\x18\x06 \x01(\t\"x\n\x11OrderConfirmation\x12\x0c\n\x04user\x18\x01 \x01(\t\x12\x0e\n\x06symbol\x18\x02 \x01(\t\x12\x10\n\x08quantity\x18\x03 \x01(\x05\x12\x11\n\toperation\x18\x04 \x01(\t\x12\x10\n\x08\x65xecuted\x18\x05 \x01(\x08\x12\x0e\n\x06reason\x18\x06 \x01(\t27\n\nMake_order\x12)\n\tSendOrder\x12\x06.Order\x1a\x12.OrderConfirmation\"\x00')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -32,9 +32,9 @@ _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'grpc_order_service_pb2', _g
 if not _descriptor._USE_C_DESCRIPTORS:
   DESCRIPTOR._loaded_options = None
   _globals['_ORDER']._serialized_start=28
-  _globals['_ORDER']._serialized_end=117
-  _globals['_ORDERCONFIRMATION']._serialized_start=119
-  _globals['_ORDERCONFIRMATION']._serialized_end=205
-  _globals['_MAKE_ORDER']._serialized_start=207
-  _globals['_MAKE_ORDER']._serialized_end=262
+  _globals['_ORDER']._serialized_end=142
+  _globals['_ORDERCONFIRMATION']._serialized_start=144
+  _globals['_ORDERCONFIRMATION']._serialized_end=264
+  _globals['_MAKE_ORDER']._serialized_start=266
+  _globals['_MAKE_ORDER']._serialized_end=321
 # @@protoc_insertion_point(module_scope)

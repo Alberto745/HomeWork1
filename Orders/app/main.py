@@ -40,16 +40,17 @@ def make_order(data: OrderIn, session: Session = Depends(get_session()), idempot
 
 
     #Contact portfolio
-    response = Make_order(data, price)
+    response = Make_order(data, price, idempotency_key)
 
     #Add to own database
 
     #Should change Response in .proto file in order to make it easy to understand if it was executed or not
     #the check on "response is not None" is temporary, we have to change the Confirmation fro gRPC
-    if response is not None:
-        session.add(Order(**data.model_dump(), request_key=idempotency_key))
+    if response.executed:
+        order = Order(**data.model_dump(), request_key=idempotency_key)
+        session.add(order)
         session.commit()
-        return response
+        return order
 
 
 @app.get("/orders", response_model=list[OrderOut])
