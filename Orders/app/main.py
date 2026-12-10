@@ -19,7 +19,7 @@ def find_by_idempotency_key(idempotency_key:str | None, session: Session):
     return session.scalars(select(Order).where(Order.request_key == idempotency_key)).first()
 
 @app.post("/orders", response_model= OrderOut, status_code=201)
-def make_order(data: OrderIn, session: Session = Depends(get_session), idempotency_key: str |None = Header(default=None)):
+def make_order(data: OrderIn, session: Session = Depends(get_session), idempotency_key: str = Header(default="")):
     '''
 
     :param data: L'ordine da eseguire passato come body della request
