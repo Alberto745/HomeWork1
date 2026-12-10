@@ -14,7 +14,7 @@ app = FastAPI(title="orders")
 Base.metadata.create_all(engine)
 
 def find_by_idempotency_key(idempotency_key:str | None, session: Session):
-    if idempotency_key is None:
+    if not idempotency_key:
         return None
     return session.scalars(select(Order).where(Order.request_key == idempotency_key)).first()
 
@@ -31,9 +31,12 @@ def make_order(data: OrderIn, session: Session = Depends(get_session), idempoten
     already_executed = find_by_idempotency_key(idempotency_key, session)
     if already_executed is not None:
         return already_executed
+    session.close()
 
     #Contact market-data
     price_info:LastPriceOut = retrieve_title_price(data.symbol)
+    if price_info is None:
+        raise HTTPException(status_code=404, detail="Price not found")
     if price_info.close is None:
         raise HTTPException(status_code=404, detail = "Price not found")
     if price_info.stale:
@@ -48,15 +51,16 @@ def make_order(data: OrderIn, session: Session = Depends(get_session), idempoten
     #Should change Response in .proto file in order to make it easy to understand if it was executed or not
     #the check on "response is not None" is temporary, we have to change the Confirmation fro gRPC
     if response is None:
-        HTTPException(status_code=503, detail= "Could not reach Portfolio service")
+        raise HTTPException(status_code=503, detail= "Could not reach Portfolio service")
     if response.executed:
         order = Order(**data.model_dump(), price=price_info.close, date=price_info.day, executed=True, request_key=idempotency_key)
         session.add(order)
         try:
             session.commit()
+            return order
         except IntegrityError:
             session.rollback()
-            order = find_by_idempotency_key(idempotency_key=idempotency_key)
+            order = find_by_idempotency_key(idempotency_key=idempotency_key, session=session)
         return order
     else:
         raise HTTPException(status_code=422, detail=response.reason)

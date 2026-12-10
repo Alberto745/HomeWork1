@@ -12,7 +12,7 @@ def retrieve_title_price(title:str) -> LastPriceOut| None:
     '''
     for attempt in range(1, MARKET_DATA_ATTEMPTS + 1):
         try:
-            response= httpx.get(f"{MARKET_DATA_URL}/prices/{title}/last",timeout=MARKET_DATA_TIMEOUT).json()
+            response= httpx.get(f"{MARKET_DATA_URL}/prices/{title}/last",timeout=MARKET_DATA_TIMEOUT)
         except httpx.TransportError:
             if attempt == MARKET_DATA_ATTEMPTS:
                 raise HTTPException(status_code=503, detail= "Market-Data service not available")
