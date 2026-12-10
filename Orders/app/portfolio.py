@@ -23,7 +23,5 @@ def Make_order(data:OrderIn, price:float, idempotency_key:str|None):
             stub = Make_orderStub(channel)
             response = stub.SendOrder(Order(user=data.user, symbol=data.symbol, quantity=data.quantity, operation=data.operation, price=price, idempotency_key=idempotency_key))
         except grpc.RpcError:
-            channel.close()
             return None
-        channel.close()
         return response

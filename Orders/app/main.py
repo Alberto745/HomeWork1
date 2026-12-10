@@ -14,7 +14,7 @@ app = FastAPI(title="orders")
 Base.metadata.create_all(engine)
 
 def find_by_idempotency_key(idempotency_key:str | None, session: Session):
-    if idempotency_key is None:
+    if not idempotency_key:
         return None
     return session.scalars(select(Order).where(Order.request_key == idempotency_key)).first()
 
@@ -31,6 +31,7 @@ def make_order(data: OrderIn, session: Session = Depends(get_session), idempoten
     already_executed = find_by_idempotency_key(idempotency_key, session)
     if already_executed is not None:
         return already_executed
+    session.close()
 
     #Contact market-data
     price_info:LastPriceOut = retrieve_title_price(data.symbol)
