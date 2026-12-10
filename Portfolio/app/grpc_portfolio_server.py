@@ -41,6 +41,10 @@ def make_order(order:grpc_order_service_pb2.Order, session:Session = Depends(get
         return grpc_order_service_pb2.OrderConfirmation(user=order.user,symbol=order.symbol,quantity=order.quantity,operation=order.operation, executed=done.executed, reason=done.reason)
     try:
         portfolio: Portfolio=session.scalars(select(Portfolio).where(Portfolio.user==order.user)).first()
+        if portfolio is None:
+            return grpc_order_service_pb2.OrderConfirmation(user=order.user, symbol=order.symbol,
+                                                            quantity=order.quantity, operation=order.operation,
+                                                            executed=False, reason=f"{order.user} has no portfolio")
         received_order= ReceivedOrder(idempotency_key=order.idempotency_key)
         #Operazioni da effettuare se si intende acquistare
         if order.operation.lower() == "buy":
@@ -78,7 +82,7 @@ def make_order(order:grpc_order_service_pb2.Order, session:Session = Depends(get
         #Controlli per l'operazione di vendita
         if order.operation.lower() == "sell":
             total_earned=order.quantity * order.price
-            if portfolio.symbols[order.symbol] >= order.quantity:
+            if portfolio.symbols.get(order.symbol,0)>=order.quantity:
                 portfolio.symbols[order.symbol]-=order.quantity
                 portfolio.cash+=total_earned
                 received_order.executed=True
