@@ -11,7 +11,7 @@ class Portfolio(Base):
     id: Mapped[int] = MappedColumn(primary_key=True)
     user: Mapped[str] = MappedColumn(unique=True, nullable=False)
     cash: Mapped[float]
-    symbols: Mapped[dict] = MappedColumn(MutableDict.as_mutable(JSON), defualt=dict)
+    symbols: Mapped[dict] = MappedColumn(MutableDict.as_mutable(JSON), default=dict)
 
     __table_args__ = (
         CheckConstraint("cash >= 0", name="chk_portfolio_cash_positive"),

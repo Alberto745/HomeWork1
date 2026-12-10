@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from db import Base, engine, get_session
-from schemas import OrderOut, OrderIn
+from schemas import OrderOut, OrderIn,LastPriceOut
 from models import Order
 from portfolio import Make_order
 from market_data import retrieve_title_price
@@ -34,22 +34,22 @@ def make_order(data: OrderIn, session: Session = Depends(get_session), idempoten
     session.close() #resetta la sessione per i successivi utilizzi puliti
 
     #Contact market-data
-    price, old = retrieve_title_price(data.symbol)
-    if price is None:
+    price_info:LastPriceOut = retrieve_title_price(data.symbol)
+    if price_info.close is None:
         raise HTTPException(status_code=404, detail = "Price not found")
-    if old:
+    if price_info.stale:
         raise HTTPException(status_code=422, detail = "Price for this symbol is invalid")
 
 
     #Contact portfolio
-    response = Make_order(data, price, idempotency_key)
+    response = Make_order(data, price_info.close, idempotency_key)
 
     #Add to own database
 
     #Should change Response in .proto file in order to make it easy to understand if it was executed or not
     #the check on "response is not None" is temporary, we have to change the Confirmation fro gRPC
     if response.executed:
-        order = Order(**data.model_dump(), price=price, data=datetime.date, executed=True, request_key=idempotency_key)
+        order = Order(**data.model_dump(), price=price_info.close, data=price_info.day, executed=True, request_key=idempotency_key)
         session.add(order)
         session.commit()
         return order

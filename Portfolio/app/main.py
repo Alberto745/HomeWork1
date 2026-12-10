@@ -16,7 +16,7 @@ def find_by_user(user:str, session:Session) -> Portfolio | None:
     return session.scalars(select(Portfolio).where(Portfolio.user==user)).first()
 
 @app.post("/portfolio", response_model=PortfolioOut, status_code = 201)
-def create_portfolio(data:PortfolioIn, session : Session = Depends(get_session())):
+def create_portfolio(data:PortfolioIn, session : Session = Depends(get_session)):
     #No idempotency key, this is an idempotent operation, the user can only have one portfolio
     #the database checks the uniqness of the portfolio
     portfolio = Portfolio(**data.model_dump(), cash=10000, symbols={})
@@ -30,7 +30,7 @@ def create_portfolio(data:PortfolioIn, session : Session = Depends(get_session()
     return portfolio
 
 @app.get("/portfolio/{user}", response_model=PortfolioOut, status_code=200)
-def get_portfolio(user:str, session:Session = Depends(get_session())):
+def get_portfolio(user:str, session:Session = Depends(get_session)):
     portfolio = find_by_user(user, session)
     if portfolio is None:
         raise HTTPException(status_code=404, detail= "No portfolio for this user")
