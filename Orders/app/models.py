@@ -13,9 +13,9 @@ class Order(Base):
     user: Mapped[str] #da cambiare utilizzando il modello di User
     symbol: Mapped[str]
     operation: Mapped[str] #sell or buy
+    quantity: Mapped[int]
     price:Mapped[float]
     date:Mapped[date]
     executed:Mapped[bool]
-    quantity: Mapped[int]
     #For idempotency and at most once politics
     request_key: Mapped[str | None] = MappedColumn(unique=True)

@@ -1,3 +1,5 @@
+import datetime
+
 from fastapi import FastAPI, Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import select
@@ -47,7 +49,7 @@ def make_order(data: OrderIn, session: Session = Depends(get_session), idempoten
     #Should change Response in .proto file in order to make it easy to understand if it was executed or not
     #the check on "response is not None" is temporary, we have to change the Confirmation fro gRPC
     if response.executed:
-        order = Order(**data.model_dump(), request_key=idempotency_key)
+        order = Order(**data.model_dump(), price=price, data=datetime.date, executed=True, request_key=idempotency_key)
         session.add(order)
         session.commit()
         return order
