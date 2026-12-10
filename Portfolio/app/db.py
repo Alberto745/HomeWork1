@@ -6,7 +6,7 @@ class Base(DeclarativeBase):
 
 
 engine = create_engine(PORTFOLIO_DATABASE_URL)
-LocalSession = sessionmaker()
+LocalSession = sessionmaker(engine)
 
 def get_session():
     with LocalSession() as session:

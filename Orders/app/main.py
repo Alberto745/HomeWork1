@@ -1,3 +1,5 @@
+import datetime
+
 from fastapi import FastAPI, Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import select
@@ -17,7 +19,7 @@ def find_by_idempotency_key(idempotency_key:str | None, session: Session):
     return session.scalars(select(Order).where(Order.request_key == idempotency_key)).first()
 
 @app.post("/orders", response_model= OrderOut, status_code=201)
-def make_order(data: OrderIn, session: Session = Depends(get_session()), idempotency_key: str |None = Header(default=None)):
+def make_order(data: OrderIn, session: Session = Depends(get_session), idempotency_key: str |None = Header(default=None)):
     '''
 
     :param data: L'ordine da eseguire passato come body della request
@@ -47,14 +49,14 @@ def make_order(data: OrderIn, session: Session = Depends(get_session()), idempot
     #Should change Response in .proto file in order to make it easy to understand if it was executed or not
     #the check on "response is not None" is temporary, we have to change the Confirmation fro gRPC
     if response.executed:
-        order = Order(**data.model_dump(), request_key=idempotency_key)
+        order = Order(**data.model_dump(), price=price, data=datetime.date, executed=True, request_key=idempotency_key)
         session.add(order)
         session.commit()
         return order
 
 
 @app.get("/orders", response_model=list[OrderOut])
-def list_orders(data: str | None, session: Session = Depends(get_session())):
+def list_orders(data: str | None, session: Session = Depends(get_session)):
     '''
 
     :param data: Un utente di cui si vuole recuperare tutti gli ordini (facoltativo, se non inserito nel body recupera tutti gli ordini)

@@ -1,5 +1,6 @@
 from sqlalchemy.orm import DeclarativeBase, Mapped, MappedColumn
 from db import Base
+from datetime import date
 
 class Order(Base):
     '''
@@ -13,5 +14,8 @@ class Order(Base):
     symbol: Mapped[str]
     operation: Mapped[str] #sell or buy
     quantity: Mapped[int]
+    price:Mapped[float]
+    date:Mapped[date]
+    executed:Mapped[bool]
     #For idempotency and at most once politics
     request_key: Mapped[str | None] = MappedColumn(unique=True)
