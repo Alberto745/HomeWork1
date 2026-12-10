@@ -31,7 +31,6 @@ def make_order(data: OrderIn, session: Session = Depends(get_session), idempoten
     already_executed = find_by_idempotency_key(idempotency_key, session)
     if already_executed is not None:
         return already_executed
-    session.close() #resetta la sessione per i successivi utilizzi puliti
 
     #Contact market-data
     price_info:LastPriceOut = retrieve_title_price(data.symbol)
@@ -48,15 +47,23 @@ def make_order(data: OrderIn, session: Session = Depends(get_session), idempoten
 
     #Should change Response in .proto file in order to make it easy to understand if it was executed or not
     #the check on "response is not None" is temporary, we have to change the Confirmation fro gRPC
+    if response is None:
+        HTTPException(status_code=503, detail= "Could not reach Portfolio service")
     if response.executed:
-        order = Order(**data.model_dump(), price=price_info.close, data=price_info.day, executed=True, request_key=idempotency_key)
+        order = Order(**data.model_dump(), price=price_info.close, date=price_info.day, executed=True, request_key=idempotency_key)
         session.add(order)
-        session.commit()
+        try:
+            session.commit()
+        except IntegrityError:
+            session.rollback()
+            order = find_by_idempotency_key(idempotency_key=idempotency_key)
         return order
+    else:
+        raise HTTPException(status_code=422, detail=response.reason)
 
 
 @app.get("/orders", response_model=list[OrderOut])
-def list_orders(data: str | None, session: Session = Depends(get_session)):
+def list_orders(data: str | None=None, session: Session = Depends(get_session)):
     '''
 
     :param data: Un utente di cui si vuole recuperare tutti gli ordini (facoltativo, se non inserito nel body recupera tutti gli ordini)

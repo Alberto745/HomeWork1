@@ -4,7 +4,7 @@ ORDERS_DATABASE_URL = os.environ.get("ORDERS_DATABASE_URL", "sqlite:///./orders.
 MARKET_DATA_PORT = os.environ.get("MARKET_DATA_PORT", "8003")
 PORTFOLIO_GRPC_PORT = os.environ.get("PORTFOLIO_PORT", "8002")
 ORDERS_PORT = os.environ.get("ORDERS_PORT","8001")
-MARKET_DATA_URL = os.environ.get("MARKET-DATA_URL", f"http://127.0.0.1:{MARKET_DATA_PORT}")
+MARKET_DATA_URL = os.environ.get("MARKET_DATA_URL", f"http://127.0.0.1:{MARKET_DATA_PORT}")
 PORTFOLIO_GRPC_URL = os.environ.get("PORTFOLIO_GRPC_URL", f"http://127.0.0.1:{PORTFOLIO_GRPC_PORT}")
 
 '''RETRIES VALUES'''
