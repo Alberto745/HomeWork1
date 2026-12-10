@@ -1,10 +1,114 @@
 from gRPC import grpc_order_service_pb2, grpc_order_service_pb2_grpc
+from db import get_session
+from models import ReceivedOrder, Portfolio
+from sqlalchemy.orm import Session
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from fastapi import Depends
 
 
-def make_order(order:grpc_order_service_pb2.Order)-> grpc_order_service_pb2.OrderConfirmation:
-    #Non posso accedere direttamente al database, il server gRPC deve girare su un container proprio.
+def find_order_by_idempotency_key(idempotency_key:str | None, session: Session):
+    if idempotency_key is None:
+        return None
+    return session.get(ReceivedOrder, idempotency_key)
+
+def make_order(order:grpc_order_service_pb2.Order, session:Session = Depends(get_session))-> grpc_order_service_pb2.OrderConfirmation:
+    '''
+
+    :param order: l'ordine da eseguire
+    :param session: Permette di interagire con il database
+    :return: Un oggetto che indica se l'ordine è stato eseguito o meno e, nel caso in cui non sia stato eseguito, il perché
+    '''
+
+    #Controlli per verificare la validità dell'ordine, impediscano che vengano elaborati inutilmente ordini malformati
+    if order.quantity<=0:
+        return grpc_order_service_pb2.OrderConfirmation(user=order.user, symbol=order.symbol,
+                                                        quantity=order.quantity, operation=order.operation,
+                                                        executed=False, reason=f"Quantity<=0: {order.quantity}")
+    if order.operation.lower() not in ("buy", "sell"):
+        return grpc_order_service_pb2.OrderConfirmation(user=order.user, symbol=order.symbol,
+                                                        quantity=order.quantity, operation=order.operation,
+                                                        executed=False, reason=f"Invalid operation{order.operation}")
+    if order.price<0:
+        return grpc_order_service_pb2.OrderConfirmation(user=order.user, symbol=order.symbol,
+                                                        quantity=order.quantity, operation=order.operation,
+                                                        executed=False, reason=f"Price<0: {order.price}")
+
+    #Controllo per l'idempotenza delle operazioni e per la semantica at-most-once
+    #Se lo stesso ordine (identificato con la idempotency_key) è già stato elaborato si ritorna il risultato di tale elaborazione
+    done= find_order_by_idempotency_key(order.idempotency_key, session)
+    if done is not None:
+        return grpc_order_service_pb2.OrderConfirmation(user=order.user,symbol=order.symbol,quantity=order.quantity,operation=order.operation, executed=done.executed, reason=done.reason)
     try:
-        pass
+        portfolio: Portfolio=session.scalars(select(Portfolio).where(Portfolio.user==order.user)).first()
+        received_order= ReceivedOrder(idempotency_key=order.idempotency_key)
+        #Operazioni da effettuare se si intende acquistare
+        if order.operation.lower() == "buy":
+            total_cost= order.quantity * order.price
+            #Controllo sulla sufficienza del cash per l'acquisto
+            if portfolio.cash >= total_cost:
+                portfolio.cash -= total_cost
+                portfolio.symbols[order.symbol]+=order.quantity
+                received_order.executed=True
+                received_order.reason=""
+                session.add(received_order)
+                try:
+                    #Si salvano sul DB sia il record dell'esecuzione di quest'ordine sia gli effetti sul portfolio dell'esecuzione
+                    #dell'ordine stesso in un'unica transazione
+                    session.commit()
+                    return grpc_order_service_pb2.OrderConfirmation(user=order.user, symbol=order.symbol,quantity=order.quantity, operation=order.operation,executed=received_order.executed, reason=received_order.reason)
+                except IntegrityError:
+                    session.rollback()
+                    done = find_order_by_idempotency_key(order.idempotency_key,session)
+                    return grpc_order_service_pb2.OrderConfirmation(user=order.user, symbol=order.symbol,quantity=order.quantity, operation=order.operation,executed=done.executed, reason=done.reason)
+            else:
+                #Caso in cui non si hanno sufficienti fondi per l'acquisto
+                received_order.executed = False
+                received_order.reason = f"Insufficient cash: {portfolio.cash}"
+                session.add(received_order)
+                try:
+                    session.commit()
+                    return grpc_order_service_pb2.OrderConfirmation(user=order.user, symbol=order.symbol,
+                                                                    quantity=order.quantity, operation=order.operation,
+                                                                    executed=received_order.executed, reason=received_order.reason)
+                except IntegrityError:
+                    session.rollback()
+                    done = find_order_by_idempotency_key(order.idempotency_key, session)
+                    return grpc_order_service_pb2.OrderConfirmation(user=order.user, symbol=order.symbol,quantity=order.quantity, operation=order.operation,executed=done.executed, reason=done.reason)
+        #Controlli per l'operazione di vendita
+        if order.operation.lower() == "sell":
+            total_earned=order.quantity * order.price
+            if portfolio.symbols[order.symbol] >= order.quantity:
+                portfolio.symbols[order.symbol]-=order.quantity
+                portfolio.cash+=total_earned
+                received_order.executed=True
+                received_order.reason=""
+                session.add(received_order)
+                try:
+                    #Si salvano sul DB sia il record dell'esecuzione di quest'ordine sia gli effetti sul portfolio dell'esecuzione
+                    #dell'ordine stesso in un'unica transazione
+                    session.commit()
+                    return grpc_order_service_pb2.OrderConfirmation(user=order.user, symbol=order.symbol,
+                                                                    quantity=order.quantity, operation=order.operation,
+                                                                    executed=received_order.executed, reason=received_order.reason)
+                except IntegrityError:
+                    session.rollback()
+                    done = find_order_by_idempotency_key(order.idempotency_key, session)
+                    return grpc_order_service_pb2.OrderConfirmation(user=order.user, symbol=order.symbol,quantity=order.quantity, operation=order.operation,executed=done.executed, reason=done.reason)
+            else:
+                #Caso in cui non si possiedono abbastanza quote per effettuale la vendita
+                received_order.executed = False
+                received_order.reason = f"Not enough stocks of {order.symbol}, owned: {portfolio.symbols[order.symbol]}"
+                session.add(received_order)
+                try:
+                    session.commit()
+                    return grpc_order_service_pb2.OrderConfirmation(user=order.user, symbol=order.symbol,
+                                                                    quantity=order.quantity, operation=order.operation,
+                                                                    executed=received_order.executed, reason=received_order.reason)
+                except IntegrityError:
+                    session.rollback()
+                    done = find_order_by_idempotency_key(order.idempotency_key, session)
+                    return grpc_order_service_pb2.OrderConfirmation(user=order.user, symbol=order.symbol,quantity=order.quantity, operation=order.operation,executed=done.executed, reason=done.reason)
     except:
         return grpc_order_service_pb2.OrderConfirmation(user=order.user,symbol=order.symbol,quantity=order.quantity,operation=order.operation, executed=False, reason="Failed to execute")
 

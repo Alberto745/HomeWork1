@@ -24,6 +24,6 @@ def Make_order(data:OrderIn, price:float, idempotency_key:str|None):
             response = stub.SendOrder(Order(user=data.user, symbol=data.symbol, quantity=data.quantity, operation=data.operation, price=price, idempotency_key=idempotency_key))
         except grpc.RpcError:
             channel.close()
-            return None #Da cambiare il valore di ritorno del gRPC, la conferma deve dire se è andato tutto ok
+            return None
         channel.close()
         return response
