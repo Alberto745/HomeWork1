@@ -16,3 +16,7 @@ class Portfolio(Base):
     __table_args__ = (
         CheckConstraint("cash >= 0", name="chk_portfolio_cash_positive"),
     )
+
+class ReceivedOrders(Base):
+    __tablename__ = "received_orders"
+    idempotency_key:Mapped[str]=MappedColumn(primary_key=True)
