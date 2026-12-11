@@ -1,0 +1,22 @@
+service Make_order{
+  rpc SendOrder (Order) returns (OrderConfirmation) {}
+}
+
+message Order{
+  optional string user=1;
+  optional string symbol=2;
+  optional int32 quantity=3;
+  optional string operation=4;
+  optional float price=5;
+  optional string idempotency_key=6;
+}
+
+
+message OrderConfirmation{
+  optional string user=1;
+  optional string symbol=2;
+  optional int32 quantity=3;
+  optional string operation=4;
+  optional bool executed=5;
+  optional string reason=6;
+}

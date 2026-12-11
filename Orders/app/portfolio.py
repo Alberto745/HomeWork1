@@ -1,6 +1,6 @@
 #La comunicazione tra PORTFOLIO e ORDERS deve avvenire attraverso gRPC, da implementare successivamente
-from Portfolio.app.gRPC.grpc_order_service_pb2_grpc import Make_orderStub
-from Portfolio.app.gRPC.grpc_order_service_pb2 import Order
+from gRPC.grpc_order_service_pb2_grpc import Make_orderStub
+from gRPC.grpc_order_service_pb2 import Order
 from schemas import OrderIn
 import grpc
 
