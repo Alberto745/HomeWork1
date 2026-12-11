@@ -69,7 +69,7 @@ def make_order(data: OrderIn, session: Session = Depends(get_session), idempoten
 
 
 @app.get("/orders", response_model=list[OrderOut])
-def list_orders(data: str | None=None, session: Session = Depends(get_session)):
+def list_orders(data: str | None = None, session: Session = Depends(get_session)):
     '''
 
     :param data: Un utente di cui si vuole recuperare tutti gli ordini (facoltativo, se non inserito nel body recupera tutti gli ordini)
@@ -79,5 +79,12 @@ def list_orders(data: str | None=None, session: Session = Depends(get_session)):
     if data is None:
         return session.scalars(select(Order).order_by(Order.id)).all()
     else:
-        #data should be a User
         return session.scalars(select(Order).where(Order.user==data).order_by(Order.id)).all() #Not sure if .all() is useful here
+
+@app.get("/orders/{id}", response_model=OrderOut)
+def get_order(data:int, session:Session = Depends(get_session)):
+    order = session.get(Order, data)
+    if order is not None:
+        response= OrderOut(id=order.id, price=order.price, date=order.date, executed=order.executed)
+        return response
+    raise HTTPException(status_code=404, detail="Order not found")
