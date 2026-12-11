@@ -38,7 +38,7 @@ def make_order(data: OrderIn, session: Session = Depends(get_session), idempoten
     #Contact market-data
     price_info:LastPriceOut = retrieve_title_price(data.symbol)
     if price_info is None:
-        raise HTTPException(status_code=404, detail="Price not found")
+        raise HTTPException(status_code=404, detail="Symbol not found")
     if price_info.close is None:
         raise HTTPException(status_code=404, detail = "Price not found")
     if price_info.stale:
@@ -50,22 +50,19 @@ def make_order(data: OrderIn, session: Session = Depends(get_session), idempoten
 
     #Add to own database
 
-    #Should change Response in .proto file in order to make it easy to understand if it was executed or not
-    #the check on "response is not None" is temporary, we have to change the Confirmation fro gRPC
     if response is None:
         raise HTTPException(status_code=503, detail= "Could not reach Portfolio service")
-    if response.executed:
-        order = Order(**data.model_dump(), price=price_info.close, date=price_info.day, executed=True, request_key=idempotency_key)
-        session.add(order)
-        try:
-            session.commit()
-            return order
-        except IntegrityError:
-            session.rollback()
-            order = find_by_idempotency_key(idempotency_key=idempotency_key, session=session)
+    order = Order(user=response.user, symbol=response.symbol, operation=response.operation,quantity=response.quantity, price=price_info.close, date=price_info.day, executed=response.executed, reason=response.reason,request_key=idempotency_key)
+    session.add(order)
+    try:
+        session.commit()
         return order
-    else:
-        raise HTTPException(status_code=422, detail=response.reason)
+    except IntegrityError:
+        session.rollback()
+        order = find_by_idempotency_key(idempotency_key=idempotency_key, session=session)
+    if order is not None:
+        return order
+    raise HTTPException(status_code=422, detail=response.reason)
 
 
 @app.get("/orders", response_model=list[OrderOut])

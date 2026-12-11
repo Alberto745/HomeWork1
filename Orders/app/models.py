@@ -17,5 +17,6 @@ class Order(Base):
     price:Mapped[float]
     date:Mapped[date]
     executed:Mapped[bool]
+    reason:Mapped[str]
     #For idempotency and at most once politics
     request_key: Mapped[str | None] = MappedColumn(unique=True)
