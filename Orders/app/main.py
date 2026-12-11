@@ -52,7 +52,7 @@ def make_order(data: OrderIn, session: Session = Depends(get_session), idempoten
 
     if response is None:
         raise HTTPException(status_code=503, detail= "Could not reach Portfolio service")
-    order = OrderOut(user=response.user, symbol=response.symbol, operation=response.operation,quantity=response.quantity, price=price_info.close, date=price_info.day, executed=response.executed, reason=response.reason)
+    order = Order(user=response.user, symbol=response.symbol, operation=response.operation,quantity=response.quantity, price=price_info.close, date=price_info.day, executed=response.executed, reason=response.reason, request_key=idempotency_key)
     session.add(order)
     try:
         session.commit()
@@ -62,8 +62,7 @@ def make_order(data: OrderIn, session: Session = Depends(get_session), idempoten
         order = find_by_idempotency_key(idempotency_key=idempotency_key, session=session)
     if order is not None:
         return order
-    raise HTTPException(status_code=422, detail=response.reason)
-
+    raise
 
 @app.get("/orders", response_model=list[OrderOut])
 def list_orders(data: str | None = None, session: Session = Depends(get_session)):
