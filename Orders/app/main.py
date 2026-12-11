@@ -27,6 +27,8 @@ def make_order(data: OrderIn, session: Session = Depends(get_session), idempoten
     :return: il risultato dell'operazione in termini di eccezioni o response
     '''
 
+    if not idempotency_key:
+        raise HTTPException(status_code=400, detail="Bad Request, idempotency key empty")
     #Prima di contattare il portfolio verifico che non sia già stato effettuato lo stesso ordine (at most once)
     already_executed = find_by_idempotency_key(idempotency_key, session)
     if already_executed is not None:
