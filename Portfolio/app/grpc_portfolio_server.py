@@ -50,12 +50,14 @@ def make_order(order:grpc_order_service_pb2.Order)-> grpc_order_service_pb2.Orde
     with LocalSession() as session:
         #Controllo per l'idempotenza delle operazioni e per la semantica at-most-once
         #Se lo stesso ordine (identificato con la idempotency_key) è già stato elaborato si ritorna il risultato di tale elaborazione
+        #with session.begin():
         done= find_order_by_idempotency_key(order.idempotency_key, session)
         if done is not None:
             order_confirmation.executed=done.executed
             order_confirmation.reason = done.reason or ""
             logger.info(f"[{order.idempotency_key}] Idempotency hit in ReceivedOrder executed={done.executed}")
             return order_confirmation
+
         try:
             portfolio: Portfolio=session.scalars(select(Portfolio).where(Portfolio.user==order.user)).first()
             if portfolio is None:
@@ -65,6 +67,7 @@ def make_order(order:grpc_order_service_pb2.Order)-> grpc_order_service_pb2.Orde
                 return order_confirmation
             received_order= ReceivedOrder(idempotency_key=order.idempotency_key)
             #Operazioni da effettuare se si intende acquistare
+
             if order.operation.lower() == "buy":
                 total_cost= order.quantity * order.price
                 #Controllo sulla sufficienza del cash per l'acquisto
