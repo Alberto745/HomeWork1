@@ -2,7 +2,7 @@ from pydantic import BaseModel
 
 
 class PortfolioIn(BaseModel):
-    #Useful only in the registration phase
+    #Useful only in the portfolio creation phase
     user: str
 
 class PortfolioOut(PortfolioIn):

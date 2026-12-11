@@ -5,6 +5,7 @@ from schemas import PortfolioIn, PortfolioOut
 from models import Portfolio
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
+from users import check_user_exists
 
 
 app = FastAPI("portfolio")
@@ -19,6 +20,8 @@ def find_by_user(user:str, session:Session) -> Portfolio | None:
 def create_portfolio(data:PortfolioIn, session : Session = Depends(get_session)):
     #No idempotency key, this is an idempotent operation, the user can only have one portfolio
     #the database checks the uniqness of the portfolio
+    if not check_user_exists(data.user):
+        raise HTTPException(status_code=404, detail="User not found")
     portfolio = Portfolio(**data.model_dump(), cash=10000, symbols={})
     session.add(portfolio)
     try:
