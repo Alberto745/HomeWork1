@@ -52,7 +52,7 @@ def make_order(data: OrderIn, session: Session = Depends(get_session), idempoten
 
     if response is None:
         raise HTTPException(status_code=503, detail= "Could not reach Portfolio service")
-    order = Order(user=response.user, symbol=response.symbol, operation=response.operation,quantity=response.quantity, price=price_info.close, date=price_info.day, executed=response.executed, reason=response.reason,request_key=idempotency_key)
+    order = OrderOut(user=response.user, symbol=response.symbol, operation=response.operation,quantity=response.quantity, price=price_info.close, date=price_info.day, executed=response.executed, reason=response.reason)
     session.add(order)
     try:
         session.commit()
@@ -79,9 +79,8 @@ def list_orders(data: str | None = None, session: Session = Depends(get_session)
         return session.scalars(select(Order).where(Order.user==data).order_by(Order.id)).all() #Not sure if .all() is useful here
 
 @app.get("/orders/{id}", response_model=OrderOut)
-def get_order(data:int, session:Session = Depends(get_session)):
-    order = session.get(Order, data)
+def get_order(id:int, session:Session = Depends(get_session)):
+    order = session.get(Order, id)
     if order is not None:
-        response= OrderOut(id=order.id, price=order.price, date=order.date, executed=order.executed)
-        return response
+        return order
     raise HTTPException(status_code=404, detail="Order not found")

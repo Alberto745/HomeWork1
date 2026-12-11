@@ -17,6 +17,7 @@ class OrderOut(OrderIn):
     price:float
     date:date
     executed:bool
+    reason:str = ""
 
 class LastPriceOut(BaseModel):
     symbol: str
