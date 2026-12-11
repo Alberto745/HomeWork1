@@ -79,8 +79,8 @@ def list_orders(data: str | None = None, session: Session = Depends(get_session)
         return session.scalars(select(Order).where(Order.user==data).order_by(Order.id)).all() #Not sure if .all() is useful here
 
 @app.get("/orders/{id}", response_model=OrderOut)
-def get_order(data:int, session:Session = Depends(get_session)):
-    order = session.get(Order, data)
+def get_order(id:int, session:Session = Depends(get_session)):
+    order = session.get(Order, id)
     if order is not None:
         response= OrderOut(id=order.id, price=order.price, date=order.date, executed=order.executed)
         return response
