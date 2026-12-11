@@ -3,18 +3,24 @@ import httpx
 from fastapi import HTTPException
 from time import sleep
 from schemas import LastPriceOut
+from logger import logger
 
-def retrieve_title_price(title:str) -> LastPriceOut| None:
+def retrieve_title_price(title:str, idempotency_key:str="") -> LastPriceOut| None:
     '''
 
     :param title: Title identifier (example. APL for APPLE)
+    :param idempotency_key: Only for logging, no idempotency required
     :return: A dict that should contain at least (hopefully only) market price for title and the datetime at which the price was registered
+
     '''
     for attempt in range(1, MARKET_DATA_ATTEMPTS + 1):
         try:
+            logger.info(f"[{idempotency_key}] Calling Market Data for symbol: {title}")
             response= httpx.get(f"{MARKET_DATA_URL}/prices/{title}/last",timeout=MARKET_DATA_TIMEOUT)
-        except httpx.TransportError:
+        except httpx.TransportError as e:
+            logger.warning(f"[{idempotency_key}] market-data attempt {attempt} failed: {e}")
             if attempt == MARKET_DATA_ATTEMPTS:
+                logger.error(f"[{idempotency_key}] market-data attempt {attempt} failed: {e}, aborting")
                 raise HTTPException(status_code=503, detail= "Market-Data service not available")
             sleep(MARKET_DATA_PAUSE * attempt)
             continue

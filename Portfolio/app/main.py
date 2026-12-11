@@ -1,4 +1,6 @@
-from fastapi import FastAPI, HTTPException, Depends
+import uuid
+
+from fastapi import FastAPI, HTTPException, Depends, Header
 from sqlalchemy.orm import Session
 from db import engine, get_session, Base
 from schemas import PortfolioIn, PortfolioOut
@@ -6,7 +8,7 @@ from models import Portfolio
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from users import check_user_exists
-
+from logger import logger
 
 app = FastAPI("portfolio")
 Base.metadata.create_all(engine)
@@ -17,25 +19,33 @@ def find_by_user(user:str, session:Session) -> Portfolio | None:
     return session.scalars(select(Portfolio).where(Portfolio.user==user)).first()
 
 @app.post("/portfolio", response_model=PortfolioOut, status_code = 201)
-def create_portfolio(data:PortfolioIn, session : Session = Depends(get_session)):
-    #No idempotency key, this is an idempotent operation, the user can only have one portfolio
+def create_portfolio(data:PortfolioIn, session : Session = Depends(get_session), idempotency_key: str = Header(default="")):
+    #this is an idempotent operation, the user can only have one portfolio
     #the database checks the uniqness of the portfolio
+    #idempotency_key is only for logging
+    if not idempotency_key:
+        idempotency_key=uuid.uuid4()
     if not check_user_exists(data.user):
         raise HTTPException(status_code=404, detail="User not found")
     portfolio = Portfolio(**data.model_dump(), cash=10000, symbols={})
     session.add(portfolio)
     try:
+        logger.info(f"[{idempotency_key}] Creating portfolio for: {data.user}")
         session.commit()
     except IntegrityError: #unique constraint reports user already has a portfolio
+        logger.warning(f"[{idempotency_key}] found existing portfolio for: {data.user}, retrieving it")
         session.rollback()
         portfolio = find_by_user(data.user, session)
         return portfolio
+    logger.info(f"[{idempotency_key}] Created portfolio for: {data.user}")
     return portfolio
 
 @app.get("/portfolio/{user}", response_model=PortfolioOut, status_code=200)
 def get_portfolio(user:str, session:Session = Depends(get_session)):
     portfolio = find_by_user(user, session)
+    logger.info(f"Retrieving portfolio for {user}")
     if portfolio is None:
+        logger.warning(f"Found no portfolio for {user}")
         raise HTTPException(status_code=404, detail="No portfolio for this user")
     return portfolio
 
