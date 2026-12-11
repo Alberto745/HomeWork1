@@ -36,7 +36,7 @@ def create_portfolio(data:PortfolioIn, session : Session = Depends(get_session))
 def get_portfolio(user:str, session:Session = Depends(get_session)):
     portfolio = find_by_user(user, session)
     if portfolio is None:
-        raise HTTPException(status_code=404, detail= "No portfolio for this user")
+        raise HTTPException(status_code=404, detail="No portfolio for this user")
     return portfolio
 
 
