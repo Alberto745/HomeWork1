@@ -4,6 +4,9 @@ from models import ReceivedOrder, Portfolio
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
+from concurrent import futures
+import grpc
+from config import PORTFOLIO_GRPC_PORT
 
 
 def find_order_by_idempotency_key(idempotency_key:str | None, session: Session):
@@ -105,4 +108,23 @@ class OrderServicer(grpc_order_service_pb2_grpc.Make_orderServicer):
     def SendOrder(self, request, context):
         response = make_order(request)
         return response
+
+
+def serve():
+    '''
+    Fa girare il server e ascolta le richieste in arrivo
+    La porta è in config.py
+    '''
+    #Create a gRPC server
+    server= grpc.server(futures.ThreadPoolExecutor(max_workers=10)) #Da valutare quanti worker
+
+    #registra l'implementazine del servizio
+    grpc_order_service_pb2_grpc.add_Make_orderServicer_to_server(OrderServicer(), server)
+
+    port = PORTFOLIO_GRPC_PORT
+    server.add_insecure_port(f"[::]:{port}")
+
+    server.start()
+    return server
+
 
