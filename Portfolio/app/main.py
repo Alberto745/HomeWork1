@@ -6,7 +6,7 @@ from models import Portfolio
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from users import check_user_exists
-
+from logger import logger
 
 app = FastAPI("portfolio")
 Base.metadata.create_all(engine)
