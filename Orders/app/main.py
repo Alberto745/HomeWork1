@@ -82,6 +82,6 @@ def list_orders(data: str | None = None, session: Session = Depends(get_session)
 def get_order(id:int, session:Session = Depends(get_session)):
     order = session.get(Order, id)
     if order is not None:
-        response= OrderOut(id=order.id, price=order.price, date=order.date, executed=order.executed)
+        response= OrderOut(user=order.user, symbol=order.symbol, operation=order.operation, quantity=order.quantity, id=order.id, price=order.price, date=order.date, executed=order.executed)
         return response
     raise HTTPException(status_code=404, detail="Order not found")
