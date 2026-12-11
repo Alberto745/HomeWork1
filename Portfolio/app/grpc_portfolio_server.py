@@ -61,7 +61,7 @@ def make_order(order:grpc_order_service_pb2.Order)-> grpc_order_service_pb2.Orde
             if portfolio is None:
                 order_confirmation.executed=False
                 order_confirmation.reason = f"{order.user} has no portfolio"
-                logger.waring(f"[{order.idempotency_key}] Order cannot be executed for user {order.user}, no portfolio found")
+                logger.warning(f"[{order.idempotency_key}] Order cannot be executed for user {order.user}, no portfolio found")
                 return order_confirmation
             received_order= ReceivedOrder(idempotency_key=order.idempotency_key)
             #Operazioni da effettuare se si intende acquistare

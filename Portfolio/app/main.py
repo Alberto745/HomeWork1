@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from users import check_user_exists
 from logger import logger
 
-app = FastAPI("portfolio")
+app = FastAPI(title="portfolio")
 Base.metadata.create_all(engine)
 
 def find_by_user(user:str, session:Session) -> Portfolio | None:

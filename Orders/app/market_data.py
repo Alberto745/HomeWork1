@@ -9,7 +9,7 @@ def retrieve_title_price(title:str, idempotency_key:str="") -> LastPriceOut| Non
     '''
 
     :param title: Title identifier (example. APL for APPLE)
-    :param idempotency_key: Only for logging, no idempotency required
+    :param idempotency_key: Only for logging, no actual idempotency tools required
     :return: A dict that should contain at least (hopefully only) market price for title and the datetime at which the price was registered
 
     '''

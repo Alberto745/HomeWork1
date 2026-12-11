@@ -30,7 +30,7 @@ def make_order(data: OrderIn, session: Session = Depends(get_session), idempoten
     logger.info(f"[{request_id}] POST /orders user= {data.user} symbol={data.symbol}"
                 f"op= {data.operation} qty={data.quantity} key={idempotency_key}")
     if not idempotency_key:
-        logger.warning(f"[{request_id} Missing idempotency_key")
+        logger.warning(f"[{request_id}] Missing idempotency_key")
         raise HTTPException(status_code=400, detail="Bad Request, idempotency key empty")
     #Prima di contattare il portfolio verifico che non sia già stato effettuato lo stesso ordine (at most once)
     already_executed = find_by_idempotency_key(idempotency_key, session)
@@ -40,7 +40,7 @@ def make_order(data: OrderIn, session: Session = Depends(get_session), idempoten
     session.close()
 
     #Contact market-data
-    price_info:LastPriceOut = retrieve_title_price(data.symbol)
+    price_info:LastPriceOut = retrieve_title_price(data.symbol, idempotency_key)
     if price_info is None:
         logger.warning(f"[{idempotency_key}] symbol not found={data.symbol}")
         raise HTTPException(status_code=404, detail="Symbol not found")
