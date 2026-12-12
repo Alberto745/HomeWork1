@@ -1,6 +1,9 @@
 import os
+'''PASSWORDS'''
+ORDERS_DATABASE_PASSWORD=os.environ.get("ORDERS_DATABASE_PASSWORD")
+
 '''URLS'''
-ORDERS_DATABASE_URL = os.environ.get("ORDERS_DATABASE_URL", "postgresql+psycopg://orders:orders@localhost:5433/orders")
+ORDERS_DATABASE_URL = os.environ.get("ORDERS_DATABASE_URL", f"postgresql+psycopg://orders:{ORDERS_DATABASE_PASSWORD}@localhost:5433/orders")
 MARKET_DATA_PORT = os.environ.get("MARKET_DATA_PORT", "8003")
 PORTFOLIO_GRPC_PORT = os.environ.get("PORTFOLIO_GRPC_PORT", "50051")
 ORDERS_PORT = os.environ.get("ORDERS_PORT","8001")
