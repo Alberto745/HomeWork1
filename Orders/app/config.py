@@ -1,6 +1,6 @@
 import os
 '''PASSWORDS'''
-ORDERS_DATABASE_PASSWORD=os.environ.get("ORDERS_DATABASE_PASSWORD")
+ORDERS_DATABASE_PASSWORD=os.environ.get("ORDERS_DATABASE_PASSWORD","secret")
 
 '''URLS'''
 ORDERS_DATABASE_URL = os.environ.get("ORDERS_DATABASE_URL", f"postgresql+psycopg://orders:{ORDERS_DATABASE_PASSWORD}@localhost:5433/orders")

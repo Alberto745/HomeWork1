@@ -1,6 +1,6 @@
 import os
 '''PASSWORDS'''
-PORTFOLIO_DATABASE_PASSWORD=os.environ.get("PORTFOLIO_DATABASE_PASSWORD")
+PORTFOLIO_DATABASE_PASSWORD=os.environ.get("PORTFOLIO_DATABASE_PASSWORD", "secret")
 '''URLS'''
 PORTFOLIO_DATABASE_URL = os.environ.get("PORTFOLIO_DATABASE_URL", f"postgresql+psycopg://portfolio:{PORTFOLIO_DATABASE_PASSWORD}@localhost:5433/portfolio")
 PORTFOLIO_PORT = os.environ.get("PORTFOLIO_PORT", "8002")
