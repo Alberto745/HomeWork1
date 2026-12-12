@@ -18,6 +18,10 @@ def find_by_idempotency_key(idempotency_key:str | None, session: Session):
         return None
     return session.scalars(select(Order).where(Order.request_key == idempotency_key)).first()
 
+@app.get("/health", status_code=200)
+def health():
+    return {"status": "ok"}
+
 @app.post("/orders", response_model= OrderOut, status_code=201)
 def make_order(data: OrderIn, session: Session = Depends(get_session), idempotency_key: str = Header(default="")):
     '''

@@ -29,6 +29,10 @@ def find_by_user(user:str, session:Session) -> Portfolio | None:
         return None
     return session.scalars(select(Portfolio).where(Portfolio.user==user)).first()
 
+@app.get("/health", status_code=200)
+def health():
+    return {"status": "ok"}
+
 @app.post("/portfolio", response_model=PortfolioOut, status_code = 201)
 def create_portfolio(data:PortfolioIn, session : Session = Depends(get_session), idempotency_key: str = Header(default="")):
     #this is an idempotent operation, the user can only have one portfolio
