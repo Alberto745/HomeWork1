@@ -47,7 +47,11 @@ def create_portfolio(data:PortfolioIn, session : Session = Depends(get_session),
         logger.warning(f"[{idempotency_key}] found existing portfolio for: {data.user}, retrieving it")
         session.rollback()
         portfolio = find_by_user(data.user, session)
-        return portfolio
+        if portfolio is not None:
+            return portfolio
+        logger.error(f"[{idempotency_key}] found no existing order after IntegrityError")
+        raise
+
     logger.info(f"[{idempotency_key}] Created portfolio for: {data.user}")
     return portfolio
 
