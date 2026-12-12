@@ -84,7 +84,7 @@ services:
     build: ./Portfolio
     environment:
       PORTFOLIO_DATABASE_URL: postgresql+psycopg://portfolio:portfolio@portfolio-db:5432/portfolio
-      USER_URL: http://users:8001
+      USERS_URL: http://users:8001
     ports:
       - "8004:8002"
     depends_on:
