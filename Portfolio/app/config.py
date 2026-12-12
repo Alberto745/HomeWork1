@@ -4,7 +4,7 @@ PORTFOLIO_DATABASE_URL = os.environ.get("PORTFOLIO_DATABASE_URL", "sqlite:///./p
 PORTFOLIO_PORT = os.environ.get("PORTFOLIO_PORT", "8002")
 PORTFOLIO_URL = os.environ.get("PORTFOLIO_URL", f"http://127.0.0.1:{PORTFOLIO_PORT}")
 USERS_PORT = os.environ.get("USERS_PORT", "8003")
-USERS_URL = os.environ.get("USER_URL",f"http://127.0.0.1:{USERS_PORT}")
+USERS_URL = os.environ.get("USERS_URL",f"http://127.0.0.1:{USERS_PORT}")
 PORTFOLIO_GRPC_PORT = os.environ.get("PORTFOLIO_GRPC_PORT", "50051")
 '''RETRIES VALUES'''
 #Approssimativi, da calcolare meglio.
