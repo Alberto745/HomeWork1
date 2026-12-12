@@ -1,15 +1,15 @@
 import uuid
 
-from gRPC import grpc_order_service_pb2, grpc_order_service_pb2_grpc
-from db import LocalSession
-from models import ReceivedOrder, Portfolio
+from app.gRPC import grpc_order_service_pb2, grpc_order_service_pb2_grpc
+from app.db import LocalSession
+from app.models import ReceivedOrder, Portfolio
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from concurrent import futures
 import grpc
-from config import PORTFOLIO_GRPC_PORT
-from logger import logger
+from app.config import PORTFOLIO_GRPC_PORT
+from app.logger import logger
 
 def find_order_by_idempotency_key(idempotency_key:str | None, session: Session):
     if not idempotency_key:

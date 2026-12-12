@@ -1,4 +1,4 @@
-from db import Base
+from app.db import Base
 from sqlalchemy import CheckConstraint
 from sqlalchemy.orm import Mapped, MappedColumn
 from sqlalchemy.ext.mutable import MutableDict

@@ -1,5 +1,5 @@
 import httpx
-from config import USERS_URL, USERS_TIMEOUT, USERS_PAUSE,USERS_ATTEMPTS
+from app.config import USERS_URL, USERS_TIMEOUT, USERS_PAUSE,USERS_ATTEMPTS
 from fastapi import HTTPException
 from time import sleep
 def check_user_exists(user:str)->bool:
