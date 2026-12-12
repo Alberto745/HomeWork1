@@ -1,6 +1,6 @@
 from sqlalchemy.orm import DeclarativeBase, sessionmaker, Session
 from sqlalchemy import create_engine
-from config import ORDERS_DATABASE_URL
+from app.config import ORDERS_DATABASE_URL
 
 '''
 Fornisce il necessario per l'accesso al database del servizio

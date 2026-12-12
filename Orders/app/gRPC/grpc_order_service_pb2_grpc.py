@@ -4,7 +4,7 @@ import grpc
 from grpc import experimental
 import warnings
 
-import grpc_order_service_pb2 as grpc__order__service__pb2
+import app.gRPC.grpc_order_service_pb2 as grpc__order__service__pb2
 
 GRPC_GENERATED_VERSION = '1.86.0'
 GRPC_VERSION = grpc.__version__

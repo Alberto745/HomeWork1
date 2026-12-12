@@ -2,21 +2,36 @@ import uuid
 
 from fastapi import FastAPI, HTTPException, Depends, Header
 from sqlalchemy.orm import Session
-from db import engine, get_session, Base
-from schemas import PortfolioIn, PortfolioOut
-from models import Portfolio
+from app.db import engine, get_session, Base
+from app.schemas import PortfolioIn, PortfolioOut
+from app.models import Portfolio
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from users import check_user_exists
-from logger import logger
+from app.users import check_user_exists
+from app.logger import logger
+from contextlib import asynccontextmanager
+from app.grpc_portfolio_server import serve
 
-app = FastAPI(title="portfolio")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    grpc_server = serve()
+    yield
+    grpc_server.stop(grace=5)
+
+
+
+app = FastAPI(title="portfolio", lifespan=lifespan)
 Base.metadata.create_all(engine)
 
 def find_by_user(user:str, session:Session) -> Portfolio | None:
     if user is None:
         return None
     return session.scalars(select(Portfolio).where(Portfolio.user==user)).first()
+
+@app.get("/health", status_code=200)
+def health():
+    return {"status": "ok"}
 
 @app.post("/portfolio", response_model=PortfolioOut, status_code = 201)
 def create_portfolio(data:PortfolioIn, session : Session = Depends(get_session), idempotency_key: str = Header(default="")):
@@ -36,7 +51,11 @@ def create_portfolio(data:PortfolioIn, session : Session = Depends(get_session),
         logger.warning(f"[{idempotency_key}] found existing portfolio for: {data.user}, retrieving it")
         session.rollback()
         portfolio = find_by_user(data.user, session)
-        return portfolio
+        if portfolio is not None:
+            return portfolio
+        logger.error(f"[{idempotency_key}] found no existing portfolio after IntegrityError")
+        raise
+
     logger.info(f"[{idempotency_key}] Created portfolio for: {data.user}")
     return portfolio
 

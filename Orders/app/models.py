@@ -1,5 +1,5 @@
 from sqlalchemy.orm import DeclarativeBase, Mapped, MappedColumn
-from db import Base
+from app.db import Base
 from datetime import date
 
 class Order(Base):
