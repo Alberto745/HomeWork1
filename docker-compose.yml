@@ -1,0 +1,116 @@
+services:
+
+  # ---------- DATABASE (uno per servizio) ----------
+
+  users-db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: users
+      POSTGRES_PASSWORD: users
+      POSTGRES_DB: users
+    volumes:
+      - users-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U users -d users"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  market-db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: market
+      POSTGRES_PASSWORD: market
+      POSTGRES_DB: market
+    volumes:
+      - market-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U market -d market"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  portfolio-db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: portfolio
+      POSTGRES_PASSWORD: portfolio
+      POSTGRES_DB: portfolio
+    volumes:
+      - portfolio-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portfolio -d portfolio"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  orders-db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: orders
+      POSTGRES_PASSWORD: orders
+      POSTGRES_DB: orders
+    volumes:
+      - orders-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orders -d orders"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ---------- SERVIZI ----------
+
+  users:
+    build: ./Users
+    environment:
+      DATABASE_URL: postgresql+psycopg://users:users@users-db:5432/users
+    ports:
+      - "8001:8001"
+    depends_on:
+      users-db:
+        condition: service_healthy
+
+  market-data:
+    build: ./Market-Data
+    environment:
+      DATABASE_URL: postgresql+psycopg://market:market@market-db:5432/market
+    ports:
+      - "8002:8002"
+    depends_on:
+      market-db:
+        condition: service_healthy
+
+  portfolio:
+    build: ./Portfolio
+    environment:
+      PORTFOLIO_DATABASE_URL: postgresql+psycopg://portfolio:portfolio@portfolio-db:5432/portfolio
+      USER_URL: http://users:8001
+    ports:
+      - "8004:8002"
+    depends_on:
+      portfolio-db:
+        condition: service_healthy
+      users:
+        condition: service_started
+
+  orders:
+    build: ./Orders
+    environment:
+      ORDERS_DATABASE_URL: postgresql+psycopg://orders:orders@orders-db:5432/orders
+      MARKET_DATA_URL: http://market-data:8002
+      PORTFOLIO_GRPC_URL: portfolio:50051
+    ports:
+      - "8003:8001"
+    depends_on:
+      orders-db:
+        condition: service_healthy
+      market-data:
+        condition: service_started
+      portfolio:
+        condition: service_started
+
+volumes:
+  users-data:
+  market-data:
+  portfolio-data:
+  orders-data:
