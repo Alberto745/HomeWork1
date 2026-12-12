@@ -1,9 +1,9 @@
-from config import MARKET_DATA_PAUSE, MARKET_DATA_URL, MARKET_DATA_ATTEMPTS, MARKET_DATA_TIMEOUT
+from app.config import MARKET_DATA_PAUSE, MARKET_DATA_URL, MARKET_DATA_ATTEMPTS, MARKET_DATA_TIMEOUT
 import httpx
 from fastapi import HTTPException
 from time import sleep
-from schemas import LastPriceOut
-from logger import logger
+from app.schemas import LastPriceOut
+from app.logger import logger
 
 def retrieve_title_price(title:str, idempotency_key:str="") -> LastPriceOut| None:
     '''

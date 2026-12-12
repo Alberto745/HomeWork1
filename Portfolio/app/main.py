@@ -2,15 +2,15 @@ import uuid
 
 from fastapi import FastAPI, HTTPException, Depends, Header
 from sqlalchemy.orm import Session
-from db import engine, get_session, Base
-from schemas import PortfolioIn, PortfolioOut
-from models import Portfolio
+from app.db import engine, get_session, Base
+from app.schemas import PortfolioIn, PortfolioOut
+from app.models import Portfolio
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from users import check_user_exists
-from logger import logger
+from app.users import check_user_exists
+from app.logger import logger
 from contextlib import asynccontextmanager
-from grpc_portfolio_server import serve
+from app.grpc_portfolio_server import serve
 
 
 @asynccontextmanager
@@ -47,7 +47,11 @@ def create_portfolio(data:PortfolioIn, session : Session = Depends(get_session),
         logger.warning(f"[{idempotency_key}] found existing portfolio for: {data.user}, retrieving it")
         session.rollback()
         portfolio = find_by_user(data.user, session)
-        return portfolio
+        if portfolio is not None:
+            return portfolio
+        logger.error(f"[{idempotency_key}] found no existing order after IntegrityError")
+        raise
+
     logger.info(f"[{idempotency_key}] Created portfolio for: {data.user}")
     return portfolio
 

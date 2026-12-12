@@ -1,6 +1,6 @@
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 from sqlalchemy import create_engine
-from config import PORTFOLIO_DATABASE_URL
+from app.config import PORTFOLIO_DATABASE_URL
 class Base(DeclarativeBase):
     pass
 
