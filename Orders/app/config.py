@@ -12,10 +12,6 @@ PORTFOLIO_GRPC_URL = os.environ.get("PORTFOLIO_GRPC_URL", f"127.0.0.1:{PORTFOLIO
 
 '''RETRIES VALUES'''
 #Approssimativi, da calcolare meglio.
-MARKET_DATA_ATTEMPTS = os.environ.get("MARKET_DATA_ATTEMPTS", 3)
-MARKET_DATA_TIMEOUT = os.environ.get("MARKET_DATA_TIMEOUT", 2)
-MARKET_DATA_PAUSE = os.environ.get("MARKET_DATA_PAUSE", 0.5)
-
-PORTFOLIO_ATTEMPTS = os.environ.get("PORTFOLIO_ATTEMPTS", 3)
-PORTFOLIO_TIMEOUT = os.environ.get("PORTFOLIO_TIMEOUT", 2)
-PORTFOLIO_PAUSE = os.environ.get("PORTFOLIO_PAUSE", 0.5)
+MARKET_DATA_ATTEMPTS = int(os.environ.get("MARKET_DATA_ATTEMPTS", 3))
+MARKET_DATA_TIMEOUT = float(os.environ.get("MARKET_DATA_TIMEOUT", 2))
+MARKET_DATA_PAUSE = float(os.environ.get("MARKET_DATA_PAUSE", 0.5))

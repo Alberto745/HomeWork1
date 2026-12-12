@@ -11,6 +11,6 @@ PORTFOLIO_GRPC_PORT = os.environ.get("PORTFOLIO_GRPC_PORT", "50051")
 
 '''RETRIES VALUES'''
 #Approssimativi, da calcolare meglio.
-USERS_ATTEMPTS = os.environ.get("USERS_ATTEMPTS", 3)
-USERS_TIMEOUT = os.environ.get("USERS_TIMEOUT", 2)
-USERS_PAUSE = os.environ.get("USERS_PAUSE", 0.5)
+USERS_ATTEMPTS = int(os.environ.get("USERS_ATTEMPTS", 3))
+USERS_TIMEOUT = float(os.environ.get("USERS_TIMEOUT", 2))
+USERS_PAUSE = float(os.environ.get("USERS_PAUSE", 0.5))
