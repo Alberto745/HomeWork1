@@ -9,7 +9,6 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from users import check_user_exists
 from logger import logger
-
 from contextlib import asynccontextmanager
 from grpc_portfolio_server import serve
 
