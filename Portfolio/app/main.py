@@ -10,7 +10,19 @@ from sqlalchemy.exc import IntegrityError
 from users import check_user_exists
 from logger import logger
 
-app = FastAPI(title="portfolio")
+from contextlib import asynccontextmanager
+from grpc_portfolio_server import serve
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    grpc_server = serve()
+    yield
+    grpc_server.stop(grace=5)
+
+
+
+app = FastAPI(title="portfolio", lifespan=lifespan)
 Base.metadata.create_all(engine)
 
 def find_by_user(user:str, session:Session) -> Portfolio | None:
