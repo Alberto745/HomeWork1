@@ -1,4 +1,4 @@
-import app.logging
+import logging
 import sys
 
 logging.basicConfig(
