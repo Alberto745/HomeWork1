@@ -49,7 +49,7 @@ def create_portfolio(data:PortfolioIn, session : Session = Depends(get_session),
         portfolio = find_by_user(data.user, session)
         if portfolio is not None:
             return portfolio
-        logger.error(f"[{idempotency_key}] found no existing order after IntegrityError")
+        logger.error(f"[{idempotency_key}] found no existing portfolio after IntegrityError")
         raise
 
     logger.info(f"[{idempotency_key}] Created portfolio for: {data.user}")
