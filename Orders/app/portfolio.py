@@ -1,10 +1,10 @@
 #La comunicazione tra PORTFOLIO e ORDERS deve avvenire attraverso gRPC, da implementare successivamente
-from gRPC.grpc_order_service_pb2_grpc import Make_orderStub
-from gRPC.grpc_order_service_pb2 import Order
-from schemas import OrderIn
+from app.gRPC.grpc_order_service_pb2_grpc import Make_orderStub
+from app.gRPC.grpc_order_service_pb2 import Order
+from app.schemas import OrderIn
 import grpc
-from logger import logger
-from config import PORTFOLIO_GRPC_URL
+from app.logger import logger
+from app.config import PORTFOLIO_GRPC_URL
 
 '''
 #Può andare bene se ho già gestito l'idempotenza a livello database?
