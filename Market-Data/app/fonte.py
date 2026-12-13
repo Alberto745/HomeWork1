@@ -1,12 +1,13 @@
 from time import sleep
-
+ 
 import yfinance as yf
 from sqlalchemy.orm import Session
-
+ 
 from app.config import YFINANCE_ATTEMPTS, YFINANCE_PAUSE, YFINANCE_TIMEOUT
+from app.logger import logger
 from app.models import Price
-
-
+ 
+ 
 def download_prices(symbol: str, period: str) -> list[dict]:
     '''
     :param symbol: il simbolo del titolo (es. AAPL)
@@ -17,7 +18,8 @@ def download_prices(symbol: str, period: str) -> list[dict]:
         try:
             history = yf.Ticker(symbol).history(period=period, timeout=YFINANCE_TIMEOUT)
             break
-        except Exception:
+        except Exception as e:
+            logger.warning(f"yfinance attempt {attempt} for {symbol} failed: {e}")
             if attempt == YFINANCE_ATTEMPTS:
                 raise
             sleep(YFINANCE_PAUSE * attempt)
@@ -33,8 +35,8 @@ def download_prices(symbol: str, period: str) -> list[dict]:
             "volume": int(values["Volume"]),
         })
     return rows
-
-
+ 
+ 
 def save_prices(session: Session, rows: list[dict]) -> None:
     '''
     :param session: la sessione del database di market-data
