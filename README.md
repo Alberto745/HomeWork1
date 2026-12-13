@@ -52,7 +52,7 @@ docker compose logs -f orders
 |-------------------------|---------------------------------------|--------------------------------------------|
 | `POST /users`           | registra `{"email", "name"}`          | 201 creato, 200 se già registrato          |
 | `GET /users/{email}`    | legge un utente                       | 200, 404 se non esiste                     |
-| `DELETE /users/{email}` | cancella un utente                    | 204 (anche se era già cancellato)          |
+| `DELETE /users/{email}` | cancella prima il portafoglio (in portfolio), poi l'utente | 204 (anche se era già cancellato), 503 se portfolio non risponde (utente non cancellato: riprovare) |
 | `GET /health`           | stato del servizio                    | 200                                        |
 
 ### market-data (http://localhost:8002)
@@ -76,6 +76,7 @@ La raccolta automatica gira all'avvio e poi ogni sera alle 22:30 (Europe/Rome): 
 |--------------------------|--------------------------------------------------------|-------------------------------------------|
 | `POST /portfolio`        | apre un portafoglio `{"user"}` con 10.000 USD          | 201, oppure il portafoglio già esistente; 404 utente inesistente, 503 users non raggiungibile |
 | `GET /portfolio/{user}`  | cash e quantità di ogni simbolo                        | 200, 404 nessun portafoglio               |
+| `DELETE /portfolio/{user}` | cancella il portafoglio (chiamato da users quando si cancella l'utente) | 204, 404 nessun portafoglio |
 | `GET /health`            | stato del servizio                                     | 200                                       |
 
 Servizio gRPC interno (porta 50051): `Make_order.SendOrder`, usato solo da orders.
