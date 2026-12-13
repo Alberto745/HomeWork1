@@ -68,4 +68,16 @@ def get_portfolio(user:str, session:Session = Depends(get_session)):
         raise HTTPException(status_code=404, detail="No portfolio for this user")
     return portfolio
 
+@app.delete("/portfolio/{user}", status_code=204)
+def delete_portfolio(user:str, session:Session = Depends(get_session)):
+    portfolio= find_by_user(user, session)
+    logger.info(f"Retrieving portfolio for {user}")
+    if portfolio is None:
+        logger.warning(f"Found no portfolio for {user} to delete")
+        raise HTTPException(status_code=404, detail="No portfolio to delete for this user")
+    session.delete(portfolio)
+    logger.info(f"Deleted {user}'s portfolio")
+    session.commit()
+    return
+
 
