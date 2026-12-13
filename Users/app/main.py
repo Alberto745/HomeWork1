@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.db import Base, engine, get_session
 from app.logger import logger
 from app.models import User
+from app.portfolio import delete_portfolio
 
 Base.metadata.create_all(engine)
 
@@ -23,6 +24,7 @@ async def log_requests(request: Request, call_next):
     e scrive una riga di log con metodo, percorso ed esito.
     '''
     request_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
+    request.state.request_id = request_id
     start = time.perf_counter()
     response = await call_next(request)
     elapsed_ms = (time.perf_counter() - start) * 1000
@@ -74,11 +76,20 @@ def get_user(email: str, session: Session = Depends(get_session)):
 
 
 @app.delete("/users/{email}", status_code=204)
-def delete_user(email: str, session: Session = Depends(get_session)):
+def delete_user(email: str, request: Request, session: Session = Depends(get_session)):
+    '''
+    Cancella prima il portafoglio (in portfolio) e solo dopo l'utente.
+    Se portfolio non risponde, l'utente NON viene cancellato e si risponde 503: il client può ritentare,
+    perché entrambe le cancellazioni sono idempotenti.
+    '''
+    request_id = request.state.request_id
+    if not delete_portfolio(email, request_id):
+        logger.error(f"[{request_id}] portfolio not reachable, user {email} not deleted")
+        raise HTTPException(status_code=503, detail="portfolio non raggiungibile, utente non cancellato: riprova")
     user = session.get(User, email)
     if user is not None:
         session.delete(user)
         session.commit()
-        logger.info(f"user deleted: {email}")
+        logger.info(f"[{request_id}] user and portfolio deleted: {email}")
     else:
-        logger.info(f"delete of a user that does not exist (already deleted?): {email}")
+        logger.info(f"[{request_id}] delete of a user that does not exist (already deleted?): {email}")
