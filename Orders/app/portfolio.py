@@ -6,23 +6,6 @@ import grpc
 from app.logger import logger
 from app.config import PORTFOLIO_GRPC_URL
 
-'''
-#Può andare bene se ho già gestito l'idempotenza a livello database?
-resisterebbe a riavvii temporanei di portfolio.
-service_config = """{
-    "methodConfig": [{
-        "name": [{"service": "UserService"}],
-        "retryPolicy": {
-            "maxAttempts": 3,
-            "initialBackoff": "0.5s",
-            "maxBackoff": "3s",
-            "backoffMultiplier": 2,
-            "retryableStatusCodes": ["UNAVAILABLE"]
-        },
-        "timeout": "5s"
-    }]
-}"""
-'''
 #Configured to be at most once
 service_config = """{
         "methodConfig": [{

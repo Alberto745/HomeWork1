@@ -40,7 +40,8 @@ def create_portfolio(data:PortfolioIn, session : Session = Depends(get_session),
     #idempotency_key is only for logging
     if not idempotency_key:
         idempotency_key=uuid.uuid4()
-    if not check_user_exists(data.user):
+    if not check_user_exists(data.user, idempotency_key):
+        logger.error(f"[{idempotency_key}] found no existing user as {data.user}")
         raise HTTPException(status_code=404, detail="User not found")
     portfolio = Portfolio(**data.model_dump(), cash=10000, symbols={})
     session.add(portfolio)

@@ -14,6 +14,7 @@ app = FastAPI(title="orders")
 Base.metadata.create_all(engine)
 
 def find_by_idempotency_key(idempotency_key:str | None, session: Session):
+    logger.info(f"[{idempotency_key}] checking for orders existence with same idempotency key: {idempotency_key}")
     if not idempotency_key:
         return None
     return session.scalars(select(Order).where(Order.request_key == idempotency_key)).first()
